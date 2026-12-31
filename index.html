@@ -556,6 +556,44 @@
       box-shadow: 0 10px 30px rgba(168, 17, 40, 0.45), 0 0 22px rgba(240, 201, 122, 0.35);
     }
 
+    .finale-music-btn {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(14, 6, 10, 0.82);
+      border: 1px solid rgba(220, 168, 78, 0.44);
+      color: var(--gold-300);
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .finale-music-btn:hover {
+      background: rgba(220, 168, 78, 0.18);
+      border-color: var(--gold-300);
+      transform: translateY(-1px);
+    }
+
+    .finale-music-btn.is-playing .lobby-eq i:nth-child(1) {
+      animation: eqBar 0.72s ease-in-out infinite alternate;
+    }
+    .finale-music-btn.is-playing .lobby-eq i:nth-child(2) {
+      animation: eqBar 0.56s ease-in-out 0.18s infinite alternate;
+    }
+    .finale-music-btn.is-playing .lobby-eq i:nth-child(3) {
+      animation: eqBar 0.66s ease-in-out 0.34s infinite alternate;
+    }
+    .finale-music-btn.is-playing .lobby-eq i:nth-child(4) {
+      animation: eqBar 0.52s ease-in-out 0.1s infinite alternate;
+    }
+
     /* =====================================================================
        PORTAL DA JORNADA — SEÇÕES COM PERSONAGENS RECORTADOS
        ===================================================================== */
@@ -2849,12 +2887,16 @@
         html: () => `
           <div style="text-align:center;">
             <img src="assets/personagens/originais/guardioes-grupo.jpg" alt="Guardiões de Orïsha" class="finale-poster-inset" />
-            <p class="text-gold-metallic" style="font-family:var(--font-epic);font-size:clamp(1.6rem,3vw,2.5rem);margin-bottom:8px;">
+            <p class="text-gold-metallic" style="font-family:var(--font-epic);font-size:clamp(1.6rem,3vw,2.5rem);margin-bottom:6px;">
               O SOLSTÍCIO ESTÁ CHEGANDO
             </p>
-            <p style="font-family:var(--font-display);font-size:1.15rem;letter-spacing:0.16em;color:var(--bone-200);text-transform:uppercase;">
+            <p style="font-family:var(--font-display);font-size:1.1rem;letter-spacing:0.16em;color:var(--bone-200);text-transform:uppercase;margin-bottom:2px;">
               A missão agora está em suas mãos · Avante, Guardiões!
             </p>
+            <button type="button" class="finale-music-btn is-playing" id="finale-music-btn" onclick="LobbyMusic.toggleFinale()" title="Parar ou retomar a música de encerramento">
+              <span class="lobby-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span id="finale-music-label">Parar Música</span>
+            </button>
           </div>`
       }
     ];
@@ -3139,10 +3181,20 @@
        ===================================================================== */
     const LobbyMusic = (() => {
       const TARGET_VOL = 0.88;
+      const FINALE_VOL = 0.36;
       let audio = null;
       let userPaused = false;
+      let finalePaused = false;
       let fadeRaf = null;
       let unlocked = false;
+
+      function updateFinaleUI(isPlaying) {
+        const btn = document.getElementById('finale-music-btn');
+        const label = document.getElementById('finale-music-label');
+        if (!btn || !label) return;
+        btn.classList.toggle('is-playing', isPlaying);
+        label.textContent = isPlaying ? 'Parar Música' : 'Tocar Música';
+      }
 
       function updateUI(state) {
         const btn = document.getElementById('lobby-music-btn');
@@ -3218,7 +3270,44 @@
 
       function resumeWithFadeIn(durationMs = 700) {
         if (!audio || userPaused || isPresentationOpen()) return;
+        if (!audio.paused) {
+          updateUI('playing');
+          rampVolume(audio.volume, TARGET_VOL, durationMs);
+          return;
+        }
         tryPlay(durationMs);
+      }
+
+      function playForFinale(durationMs = 1100) {
+        if (!audio) return;
+        finalePaused = false;
+        audio.volume = 0.02;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            unlocked = true;
+            updateFinaleUI(true);
+            rampVolume(audio.volume, FINALE_VOL, durationMs);
+          }).catch(() => {
+            updateFinaleUI(false);
+          });
+        }
+      }
+
+      function toggleFinale() {
+        if (!audio) return;
+        if (!audio.paused) {
+          finalePaused = true;
+          fadeOutAndPause(350);
+          updateFinaleUI(false);
+        } else {
+          finalePaused = false;
+          audio.volume = 0.02;
+          audio.play().then(() => {
+            updateFinaleUI(true);
+            rampVolume(audio.volume, FINALE_VOL, 450);
+          }).catch(() => {});
+        }
       }
 
       function toggleManual() {
@@ -3274,7 +3363,7 @@
         });
       }
 
-      return { init, fadeOutAndPause, resumeWithFadeIn, toggleManual };
+      return { init, fadeOutAndPause, resumeWithFadeIn, toggleManual, playForFinale, toggleFinale };
     })();
 
     function initReadProgress() {
@@ -3472,6 +3561,13 @@
 
       const slide = SLIDES_DECK[currentSlideIndex];
       const viewport = document.getElementById('morph-slides-viewport');
+
+      // No Slide 15 (Encerramento), entra a música em volume ambiente suave; nos demais slides, pausa
+      if (slide.id === 'final') {
+        LobbyMusic.playForFinale(1100);
+      } else {
+        LobbyMusic.fadeOutAndPause(450);
+      }
 
       document.getElementById('pres-top-module').textContent = slide.module;
       document.getElementById('pres-counter').textContent = `${currentSlideIndex + 1} / ${SLIDES_DECK.length}`;
