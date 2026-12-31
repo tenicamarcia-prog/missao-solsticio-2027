@@ -228,6 +228,34 @@
       box-shadow: 0 10px 28px rgba(212, 25, 53, 0.65), 0 0 18px rgba(240, 201, 122, 0.3);
     }
 
+    .btn-fs-top {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(220, 168, 78, 0.3);
+      color: var(--gold-300);
+      cursor: pointer;
+      transition: all 0.22s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-fs-top .ui-ico {
+      width: 15px;
+      height: 15px;
+      vertical-align: 0;
+    }
+
+    .btn-fs-top:hover {
+      background: rgba(220, 168, 78, 0.16);
+      border-color: var(--gold-300);
+      box-shadow: 0 0 16px rgba(240, 201, 122, 0.24);
+      transform: translateY(-1px);
+    }
+
     @media (max-width: 1120px) {
       .brand-tag, .brand-divider {
         display: none;
@@ -2113,20 +2141,8 @@
         <span class="brand-tag">CS · Missão Solstício</span>
       </a>
 
-      <nav class="topbar-nav" aria-label="Navegação da Missão Solstício">
-        <a href="#sec-video">Trailer</a>
-        <a href="#sec-objetivo">Objetivo</a>
-        <a href="#sec-artefatos">Artefatos</a>
-        <a href="#sec-clas">Clãs N1–N3</a>
-        <a href="#sec-tesouros">Tesouros</a>
-        <a href="#sec-magia">Magia CS</a>
-        <a href="#sec-aviso">Aviso -200</a>
-        <a href="#sec-destaques">Guardiões</a>
-      </nav>
-
-      <button type="button" class="btn-present-top" onclick="openPresentation(0)">
-        <svg class="ui-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
-        Modo Apresentação Morph
+      <button type="button" class="btn-fs-top" id="page-fs-btn" onclick="togglePageFullscreen()" title="Tela Cheia" aria-label="Alternar tela cheia">
+        <svg class="ui-ico ui-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
       </button>
     </div>
   </header>
@@ -3432,6 +3448,26 @@
         ? '<svg class="ui-ico ui-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
         : '<svg class="ui-ico ui-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
     }
+
+    function togglePageFullscreen() {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('page-fs-btn');
+      if (!btn) return;
+      const isFs = Boolean(document.fullscreenElement);
+      btn.title = isFs ? 'Sair da Tela Cheia' : 'Tela Cheia';
+      btn.innerHTML = isFs
+        ? '<svg class="ui-ico ui-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
+        : '<svg class="ui-ico ui-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    });
 
     function toggleNativeFullscreen() {
       const overlay = document.getElementById('pres-overlay');
